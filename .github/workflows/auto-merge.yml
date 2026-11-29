@@ -28,10 +28,40 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # Prefer the org automation App's installation token (docs/GITHUB-AUTOMATION-APP.md
+      # in .github-private); fall back to the PAT until it is revoked. Both the
+      # client id and the key must be present to choose the App.
+      - name: Choose the automation credential
+        id: cred
+        env:
+          APP_CLIENT_ID: ${{ vars.AUTOMATION_APP_CLIENT_ID }}
+          HAVE_APP_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "${APP_CLIENT_ID}" && "${HAVE_APP_KEY}" == "true" ]]; then
+            echo "use-app=true" >> "${GITHUB_OUTPUT}"
+            echo "Credential: lurking-walrus-org-automation App installation token."
+          else
+            echo "use-app=false" >> "${GITHUB_OUTPUT}"
+            echo "Credential: AUTO_MERGE_TOKEN (the automation App is not configured)."
+          fi
+      # Downscoped to what `gh pr merge --auto` needs; this repository only.
+      - name: Mint an App installation token
+        id: app
+        if: ${{ steps.cred.outputs.use-app == 'true' }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.AUTOMATION_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+
       - name: Enable or disable auto-merge
         env:
-          GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN || github.token }}
-          HAS_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN != '' }}
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.AUTO_MERGE_TOKEN || github.token }}
+          HAS_TOKEN: ${{ (steps.app.outputs.token || secrets.AUTO_MERGE_TOKEN) != '' }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           OPT_OUT: ${{ contains(github.event.pull_request.labels.*.name, 'no-automerge') }}
         run: |
