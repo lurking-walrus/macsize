@@ -167,11 +167,12 @@ marked ready. To keep a PR open, add the **no-automerge** label (removing it tur
 auto-merge back on), or open it as a draft. PRs from forks are never auto-merged.
 
 A merge made by auto-merge counts as an action of whoever enabled it. With the default
-`GITHUB_TOKEN`, GitHub doesn't start workflows for that push, so **Semantic release** doesn't
-run right away; its hourly schedule (minute 17) releases the merge instead. For immediate
-releases, add a repository secret `AUTO_MERGE_TOKEN`: a
-[fine-grained personal access token](https://github.com/settings/personal-access-tokens/new)
-limited to this repository with **Contents** and **Pull requests** set to read and write.
+`GITHUB_TOKEN`, GitHub doesn't start workflows for that push, so **Semantic release** wouldn't
+run right away. `auto-merge.yml` therefore enables auto-merge with an installation token of the
+org automation App (`lurking-walrus-org-automation`, from the org variable
+`AUTOMATION_APP_CLIENT_ID` and org secret `AUTOMATION_APP_PRIVATE_KEY`), so merges release
+immediately. Nothing is set per repository. If the App is unavailable the workflow falls back to
+`GITHUB_TOKEN` with a warning, and the hourly schedule (minute 17) releases the merge instead.
 
 Release notes live on the GitHub release. `CHANGELOG.md` keeps the history up to 0.1.9.
 

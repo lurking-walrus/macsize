@@ -5,9 +5,10 @@
 #
 # Token: a merge done by auto-merge counts as an action of whoever enabled it. If that is
 # GITHUB_TOKEN, the push to main triggers no workflows, so semantic-release would not run
-# on it (its hourly schedule picks the merge up later). Set the AUTO_MERGE_TOKEN secret to
-# a fine-grained token (this repo; Contents and Pull requests: read and write) so merges
-# release immediately. See docs/RELEASING.md.
+# on it (its hourly schedule picks the merge up later). So auto-merge is enabled with the
+# org automation App's installation token (lurking-walrus-org-automation; org variable
+# AUTOMATION_APP_CLIENT_ID and org secret AUTOMATION_APP_PRIVATE_KEY), and merges release
+# immediately. See docs/RELEASING.md.
 name: Auto-merge
 
 on:
@@ -29,8 +30,8 @@ jobs:
     timeout-minutes: 5
     steps:
       # Prefer the org automation App's installation token (docs/GITHUB-AUTOMATION-APP.md
-      # in .github-private); fall back to the PAT until it is revoked. Both the
-      # client id and the key must be present to choose the App.
+      # in .github-private). Both the client id and the key must be present to
+      # choose the App; otherwise GITHUB_TOKEN is used and the job warns.
       - name: Choose the automation credential
         id: cred
         env:
@@ -44,7 +45,7 @@ jobs:
             echo "Credential: lurking-walrus-org-automation App installation token."
           else
             echo "use-app=false" >> "${GITHUB_OUTPUT}"
-            echo "Credential: AUTO_MERGE_TOKEN (the automation App is not configured)."
+            echo "Credential: GITHUB_TOKEN (the automation App is not configured)."
           fi
       # Downscoped to what `gh pr merge --auto` needs; this repository only.
       - name: Mint an App installation token
@@ -60,8 +61,8 @@ jobs:
 
       - name: Enable or disable auto-merge
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token || secrets.AUTO_MERGE_TOKEN || github.token }}
-          HAS_TOKEN: ${{ (steps.app.outputs.token || secrets.AUTO_MERGE_TOKEN) != '' }}
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          HAS_TOKEN: ${{ steps.app.outputs.token != '' }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           OPT_OUT: ${{ contains(github.event.pull_request.labels.*.name, 'no-automerge') }}
         run: |
@@ -71,6 +72,6 @@ jobs:
             exit 0
           fi
           if [[ "$HAS_TOKEN" != true ]]; then
-            echo "::warning::AUTO_MERGE_TOKEN is not set: this PR's merge won't trigger semantic-release; its hourly run will release it instead."
+            echo "::warning::No automation App token: this PR's merge won't trigger semantic-release; its hourly run will release it instead."
           fi
           gh pr merge --auto --squash "$PR_URL"
