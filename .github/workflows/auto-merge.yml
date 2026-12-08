@@ -1,7 +1,9 @@
 # Turns on GitHub auto-merge (squash) for every ready pull request from this repository,
 # so it merges itself as soon as the required checks (build-and-test, conventional-title)
 # pass. Label a PR "no-automerge" to opt out; draft PRs are skipped until marked ready.
-# Fork PRs are never auto-merged (the ruleset requires no approvals).
+# Fork PRs are never auto-merged (the ruleset requires no approvals). Dependabot PRs are
+# left to dependabot-auto-merge.yml, which merges them itself after a lockfile re-check
+# and would otherwise race this job for the same PR.
 #
 # Token: a merge done by auto-merge counts as an action of whoever enabled it. If that is
 # GITHUB_TOKEN, the push to main triggers no workflows, so semantic-release would not run
@@ -25,7 +27,10 @@ concurrency:
 
 jobs:
   enable:
-    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
