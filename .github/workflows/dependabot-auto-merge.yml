@@ -1,0 +1,31 @@
+name: Dependabot auto-merge
+
+on:
+  pull_request:
+  # No runner waits for CI: when one of these finishes on a Dependabot branch,
+  # the reusable workflow re-runs this PR's check (gh-automation#35). Lists every
+  # workflow here that runs on pull requests, so every required check is covered.
+  workflow_run:
+    workflows: ["CI", "PR title"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write # the workflow_run path re-runs the pull_request run
+
+jobs:
+  automerge:
+    # No `secrets: inherit`: it would hand the called workflow every secret in
+    # this repo, not just the ones it needs. Only the automation App's key (a
+    # Dependabot secret) is passed, by name; the reusable workflow mints an App
+    # token from it, so the merge is made by the App and push workflows run on
+    # main.
+    uses: lurking-walrus/gh-automation/.github/workflows/dependabot-auto-merge.yml@8b816404e41a5446d57b8d099cc41a5d417df4ec # main 2026-12-06 (event-driven wait, gh-automation#35)
+    with:
+      # semantic-release.yml cuts releases on push to main. Without the automation
+      # App token a merge would land with GITHUB_TOKEN and start no release run,
+      # so fail and leave the PR for a hand merge instead.
+      require-token: true
+    secrets:
+      AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
