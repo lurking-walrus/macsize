@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 5
     steps:
       # Prefer the org automation App's installation token (docs/GITHUB-AUTOMATION-APP.md
-      # in .github-private). Both the client id and the key must be present to
+      # in gh-automation-private). Both the client id and the key must be present to
       # choose the App; otherwise GITHUB_TOKEN is used and the job warns.
       - name: Choose the automation credential
         id: cred
