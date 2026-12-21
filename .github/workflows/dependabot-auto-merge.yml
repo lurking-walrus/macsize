@@ -21,7 +21,7 @@ jobs:
     # Dependabot secret) is passed, by name; the reusable workflow mints an App
     # token from it, so the merge is made by the App and push workflows run on
     # main.
-    uses: lurking-walrus/gh-automation/.github/workflows/dependabot-auto-merge.yml@99b141dab8aa1484de12773310de5a357df77a9c # main 2026-12-06 (event-driven wait, gh-automation#35)
+    uses: lurking-walrus/gh-automation/.github/workflows/dependabot-auto-merge.yml@291c52795f1f0c7ce6d400b5f586325e0bbd1d31 # main 2026-12-06 (event-driven wait, gh-automation#35)
     with:
       # semantic-release.yml cuts releases on push to main. Without the automation
       # App token a merge would land with GITHUB_TOKEN and start no release run,
