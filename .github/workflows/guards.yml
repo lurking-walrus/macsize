@@ -1,0 +1,30 @@
+name: Guards
+
+# A printed or committed secret is exposed as soon as it is pushed or logged.
+# Both checks come from gh-automation.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-log-secrets:
+    name: Deploy logs print no secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: lurking-walrus/gh-automation/actions/deploy-guards@cd95c3da321e2d7b0832a4c3b75cf99e5c585898
+
+  gitleaks:
+    name: Gitleaks (full history)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: lurking-walrus/gh-automation/actions/secret-scan@cd95c3da321e2d7b0832a4c3b75cf99e5c585898
